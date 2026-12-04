@@ -27,10 +27,11 @@ jobs:
           Copy-Item index.html, style.css, app.js dist/
           npm init -y
           npm install @tauri-apps/cli@latest
-          npx tauri init --ci --app-name "GlassDeck" --window-title "GlassDeck" --frontend-dist "../dist" --dev-url "http://localhost:1420" --before-build-command "" --before-dev-command ""
+          npx tauri init --ci --app-name "GlassDeck" --window-title "GlassDeck" --frontend-dist "../dist" --dev-url "http://localhost:1420"
           $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $conf.identifier = "com.jardiss.glassdeck"
           $conf.build.beforeBuildCommand = ""
+          $conf.build.beforeDevCommand = ""
           $conf.app.windows[0].width = 1150
           $conf.app.windows[0].height = 760
           $conf | ConvertTo-Json -Depth 10 | Set-Content src-tauri/tauri.conf.json
