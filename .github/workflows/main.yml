@@ -1,0 +1,22 @@
+name: Build GlassDeck ZIP
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  package-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create ZIP archive
+        run: zip -r GlassDeck.zip index.html style.css app.js -x "*.git*" ".github/*"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassDeck-zip
+          path: GlassDeck.zip
