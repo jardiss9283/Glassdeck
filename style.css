@@ -1,0 +1,742 @@
+/* =============================================================================
+   GlassDeck v1 – style.css
+   Mørkt, frosted-glass grensesnitt med dynamisk bakgrunnsglød.
+
+   Oversikt:
+     1. Design-tokens (CSS-variabler) og registrerte farge-properties
+     2. Reset og grunnstil
+     3. Bakgrunnsglød
+     4. Glass-flater og layout
+     5. Venstre kolonne (kilde, søk, liste)
+     6. Spiller (cover, tittel, tidslinje, kontroller, volum)
+     7. Innstillinger-skuff, kort, felt og brytere
+     8. Toast
+     9. Responsivt, redusert bevegelse og fallback uten backdrop-filter
+   ============================================================================= */
+
+
+/* -----------------------------------------------------------------------------
+   1. DESIGN-TOKENS
+   ----------------------------------------------------------------------------- */
+
+/* Registrerer glødfargene som ekte <color>-verdier. Da kan nettleseren animere
+   overgangen mellom to coverbilder (se transition på :root lenger ned).
+   Nettlesere som ikke støtter @property bytter bare farge uten animasjon. */
+@property --glow-1 { syntax: '<color>'; inherits: true; initial-value: #4a63ff; }
+@property --glow-2 { syntax: '<color>'; inherits: true; initial-value: #a24bff; }
+@property --glow-3 { syntax: '<color>'; inherits: true; initial-value: #1fb6c9; }
+
+:root {
+  /* Glødfarger – overskrives av app.js for hvert nytt spor */
+  --glow-1: #4a63ff;
+  --glow-2: #a24bff;
+  --glow-3: #1fb6c9;
+
+  /* Grunnfarger */
+  --bg:            #07080c;
+  --text:          #eef0f6;
+  --text-dim:      rgba(238, 240, 246, 0.62);
+  --text-faint:    rgba(238, 240, 246, 0.38);
+  --accent:        var(--glow-1);
+
+  /* Glass */
+  --glass-bg:      rgba(18, 20, 29, 0.52);
+  --glass-bg-2:    rgba(255, 255, 255, 0.045);
+  --glass-hover:   rgba(255, 255, 255, 0.075);
+  --glass-border:  rgba(255, 255, 255, 0.09);
+  --glass-hi:      rgba(255, 255, 255, 0.16);
+  --blur:          blur(30px) saturate(165%);
+
+  /* Form */
+  --r-lg: 26px;
+  --r-md: 16px;
+  --r-sm: 11px;
+
+  /* Typografi: systemfonter, ingen eksterne nedlastinger */
+  --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "SF Pro Display",
+          "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* Gjør at glødfargene glir over i hverandre når de endres */
+  transition: --glow-1 1.4s ease, --glow-2 1.4s ease, --glow-3 1.4s ease;
+}
+
+
+/* -----------------------------------------------------------------------------
+   2. RESET OG GRUNNSTIL
+   ----------------------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: var(--text); text-decoration-color: var(--text-faint); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--text); }
+h1, h2, h3, p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+/* Tydelig tastaturfokus */
+:focus-visible {
+  outline: 2px solid var(--glow-1);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.icon { width: 22px; height: 22px; fill: currentColor; flex: none; }
+.icon.flip { transform: scaleX(-1); }
+
+
+/* -----------------------------------------------------------------------------
+   3. BAKGRUNNSGLØD
+   Tre store radiale gradienter som sakte driver rundt bak glasset.
+   ----------------------------------------------------------------------------- */
+
+.glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity .8s ease;
+}
+
+.blob {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  opacity: .62;
+  will-change: transform;
+}
+
+.blob-1 { top: -25vmax; left: -18vmax; background: radial-gradient(circle, var(--glow-1) 0%, transparent 62%); animation: drift-a 38s ease-in-out infinite alternate; }
+.blob-2 { right: -22vmax; top: 6vmax;  background: radial-gradient(circle, var(--glow-2) 0%, transparent 62%); animation: drift-b 46s ease-in-out infinite alternate; }
+.blob-3 { bottom: -34vmax; left: 22vmax; background: radial-gradient(circle, var(--glow-3) 0%, transparent 62%); animation: drift-c 52s ease-in-out infinite alternate; }
+
+@keyframes drift-a { to { transform: translate(14vmax, 10vmax) scale(1.12); } }
+@keyframes drift-b { to { transform: translate(-12vmax, 12vmax) scale(.94); } }
+@keyframes drift-c { to { transform: translate(-10vmax, -9vmax) scale(1.08); } }
+
+/* Bryteren «Dynamisk bakgrunnsglød» av: bare en rolig, mørk bakgrunn */
+body.glow-off .glow { opacity: .12; }
+
+
+/* -----------------------------------------------------------------------------
+   4. GLASS-FLATER OG LAYOUT
+   ----------------------------------------------------------------------------- */
+
+.app {
+  position: relative;
+  z-index: 1;
+  height: 100dvh;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 16px;
+}
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--blur);
+          backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 24px 60px -24px rgba(0, 0, 0, 0.7);
+  min-height: 0;
+}
+
+
+/* -----------------------------------------------------------------------------
+   5. VENSTRE KOLONNE
+   ----------------------------------------------------------------------------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 14px 8px;
+  overflow: hidden;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  font-weight: 650;
+  font-size: 17px;
+  letter-spacing: .01em;
+}
+
+/* Liten glassprisme i glødfargene som logo */
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: linear-gradient(140deg, var(--glow-1), var(--glow-2));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 6px 18px -4px var(--glow-1);
+}
+
+/* Kildevelger */
+.source-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 4px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+}
+
+.source-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: var(--text-dim);
+  font-weight: 550;
+  transition: background .25s var(--ease), color .25s var(--ease);
+}
+.source-btn:hover { color: var(--text); }
+.source-btn.is-active {
+  color: var(--text);
+  background: var(--glass-hi);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot-spotify    { background: #1ed760; box-shadow: 0 0 10px #1ed76088; }
+.dot-soundcloud { background: #ff6a1f; box-shadow: 0 0 10px #ff6a1f88; }
+
+/* Søkefelt */
+.search {
+  position: relative;
+  margin: 0 4px;
+}
+.search .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  padding: 12px 14px 12px 42px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  outline: none;
+  transition: border-color .2s, background .2s;
+}
+.search input::placeholder { color: var(--text-faint); }
+.search input:focus { border-color: var(--glass-hi); background: rgba(0, 0, 0, 0.4); }
+.search input::-webkit-search-cancel-button { filter: invert(1) opacity(.5); }
+
+/* Listetittel */
+.list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 8px;
+}
+.list-head h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rullbar liste */
+.list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -6px;
+  padding: 0 6px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.18) transparent;
+  /* myk fade nederst */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+.list-scroll::-webkit-scrollbar { width: 8px; }
+.list-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 8px; }
+
+.list-status {
+  padding: 18px 12px;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.list-status:empty { display: none; }
+
+.list-heading {
+  padding: 14px 10px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+/* Ett element i listen (spor eller spilleliste) */
+.item {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px 7px 7px;
+  border-radius: 14px;
+  text-align: left;
+  transition: background .18s;
+}
+.item:hover { background: var(--glass-hover); }
+.item.is-active { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px var(--glass-hi); }
+
+.item-cover {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255,255,255,.06);
+}
+.item-text { min-width: 0; display: grid; gap: 1px; }
+.item-title, .item-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-title { font-weight: 560; }
+.item.is-active .item-title { color: #fff; }
+.item-sub { font-size: 13px; color: var(--text-dim); }
+.item-dur { font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; display: flex; align-items: center; }
+.item-dur .icon { width: 16px; height: 16px; }
+
+/* Små og store runde ikon-knapper (brukes flere steder) */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--text-dim);
+  transition: background .2s, color .2s, transform .2s var(--ease);
+}
+.icon-btn:hover { background: var(--glass-hover); color: var(--text); }
+.icon-btn:active { transform: scale(.92); }
+.icon-btn.small { width: 32px; height: 32px; }
+.icon-btn.small .icon { width: 18px; height: 18px; }
+.icon-btn.big { width: 56px; height: 56px; color: var(--text); }
+.icon-btn.big .icon { width: 28px; height: 28px; }
+
+
+/* -----------------------------------------------------------------------------
+   6. SPILLER
+   ----------------------------------------------------------------------------- */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+}
+
+.settings-open {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 22px);
+  padding: 40px clamp(20px, 5vw, 64px) 32px;
+  min-height: 0;
+}
+
+/* Stort coverbilde med glød i samme farge som bildet */
+.cover-wrap {
+  position: relative;
+  width: min(100%, 46vh, 460px);
+  aspect-ratio: 1;
+  flex: none;
+}
+.cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 22px;
+  background: rgba(255,255,255,.05);
+  box-shadow:
+    0 40px 90px -28px var(--glow-1),
+    0 18px 40px -18px rgba(0,0,0,.8),
+    0 0 0 1px rgba(255,255,255,.1);
+}
+/* Kort inntoning når ny cover lastes (satt av app.js) */
+.cover.is-swapping { animation: cover-in .55s var(--ease); }
+@keyframes cover-in {
+  from { opacity: 0; transform: scale(.965); }
+  to   { opacity: 1; transform: none; }
+}
+
+.demo-badge {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 560;
+  border-radius: 999px;
+  background: rgba(0,0,0,.55);
+  -webkit-backdrop-filter: blur(12px);
+          backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+}
+
+.meta { text-align: center; max-width: 640px; width: 100%; }
+.title {
+  font-size: clamp(22px, 3.4vh + 6px, 34px);
+  font-weight: 700;
+  letter-spacing: -.015em;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.artist {
+  margin-top: 6px;
+  font-size: 17px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tidslinje */
+.timeline {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 600px);
+}
+.time { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.time:last-child { text-align: right; }
+
+/* Kontroller */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 30px);
+}
+.play-btn {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #0a0b10;
+  background: linear-gradient(145deg, #fff, #dfe3f3);
+  box-shadow: 0 14px 40px -10px var(--glow-1), inset 0 -2px 6px rgba(0,0,0,.12);
+  transition: transform .2s var(--ease), box-shadow .4s;
+}
+.play-btn:hover  { transform: scale(1.05); }
+.play-btn:active { transform: scale(.95); }
+.play-btn .icon { width: 34px; height: 34px; }
+/* Bytter mellom play- og pause-ikon basert på klasse på <body> */
+.play-btn .icon-pause, body.is-playing .play-btn .icon-play { display: none; }
+body.is-playing .play-btn .icon-pause { display: block; }
+/* Play-ikonet er optisk litt venstre; flytt det 2px */
+.play-btn .icon-play { transform: translateX(2px); }
+
+/* Volum */
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 240px);
+}
+.volume .icon-mute, body.is-muted .volume .icon-vol { display: none; }
+body.is-muted .volume .icon-mute { display: block; }
+
+/* Felles stil for begge sliders (tidslinje + volum).
+   --fill (0–100%) settes av app.js og tegner den fylte delen. */
+.range {
+  --fill: 0%;
+  -webkit-appearance: none;
+          appearance: none;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(to right, rgba(255,255,255,.92) var(--fill), rgba(255,255,255,.16) var(--fill));
+}
+.range::-moz-range-track {
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(to right, rgba(255,255,255,.92) var(--fill), rgba(255,255,255,.16) var(--fill));
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+  transform: scale(0);
+  transition: transform .15s var(--ease);
+}
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+  transform: scale(0);
+  transition: transform .15s var(--ease);
+}
+.range:hover::-webkit-slider-thumb, .range:focus-visible::-webkit-slider-thumb { transform: scale(1); }
+.range:hover::-moz-range-thumb,     .range:focus-visible::-moz-range-thumb     { transform: scale(1); }
+
+
+/* -----------------------------------------------------------------------------
+   7. INNSTILLINGER-SKUFF
+   ----------------------------------------------------------------------------- */
+
+.settings {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 4;
+  width: min(460px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: rgba(10, 11, 17, 0.8);
+  -webkit-backdrop-filter: blur(36px) saturate(150%);
+          backdrop-filter: blur(36px) saturate(150%);
+  border-left: 1px solid var(--glass-border);
+  transform: translateX(104%);
+  visibility: hidden;
+  transition: transform .45s var(--ease), visibility 0s linear .45s;
+}
+.settings.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform .45s var(--ease), visibility 0s;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px 8px 24px;
+}
+.settings-head h2 { font-size: 19px; font-weight: 650; }
+
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 18px 28px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: var(--glass-bg-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+}
+.card h3 { font-size: 15px; font-weight: 650; }
+
+.hint { font-size: 13.5px; color: var(--text-dim); }
+.hint.small { font-size: 12.5px; color: var(--text-faint); }
+.status { font-size: 13.5px; color: var(--text-dim); }
+.status.ok  { color: #7ee2a0; }
+.status.err { color: #ff9a9a; }
+
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 13px; color: var(--text-dim); font-weight: 550; }
+.field input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  background: rgba(0,0,0,.32);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-sm);
+  outline: none;
+  font-size: 14px;
+}
+.field input:focus { border-color: var(--glass-hi); }
+
+.row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.row input { flex: 1 1 160px; }
+
+.btn {
+  padding: 10px 15px;
+  border-radius: var(--r-sm);
+  font-weight: 560;
+  font-size: 14px;
+  background: var(--glass-bg-2);
+  border: 1px solid var(--glass-border);
+  transition: background .2s, transform .15s var(--ease);
+}
+.btn:hover  { background: var(--glass-hover); }
+.btn:active { transform: scale(.97); }
+.btn.primary {
+  color: #0a0b10;
+  border-color: transparent;
+  background: linear-gradient(145deg, #fff, #dfe3f3);
+}
+.btn.primary:hover { background: #fff; }
+
+/* Brytere */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.switch-row span { display: grid; gap: 2px; }
+.switch-row b { font-weight: 560; font-size: 14.5px; }
+.switch-row small { font-size: 12.5px; color: var(--text-dim); }
+
+.switch {
+  -webkit-appearance: none;
+          appearance: none;
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(255,255,255,.16);
+  cursor: pointer;
+  transition: background .25s var(--ease);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  transition: transform .25s var(--ease);
+}
+.switch:checked { background: var(--glow-1); }
+.switch:checked::after { transform: translateX(18px); }
+
+
+/* -----------------------------------------------------------------------------
+   8. TOAST
+   ----------------------------------------------------------------------------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 20;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: rgba(14, 15, 22, 0.88);
+  -webkit-backdrop-filter: blur(20px);
+          backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-hi);
+  box-shadow: 0 18px 50px -12px rgba(0,0,0,.8);
+  font-size: 14px;
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  pointer-events: none;
+  transition: opacity .25s, transform .35s var(--ease);
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+
+/* -----------------------------------------------------------------------------
+   9. RESPONSIVT OG FALLBACKS
+   ----------------------------------------------------------------------------- */
+
+/* Smal skjerm: kolonnene stables, og hele siden kan rulle */
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    padding: 10px;
+    gap: 10px;
+  }
+  .stage   { order: -1; min-height: 100dvh; }
+  .sidebar { max-height: 80dvh; }
+  .cover-wrap { width: min(100%, 360px); }
+  .player { padding-top: 56px; }
+  .settings { width: 100%; }
+}
+
+/* Lav, bred skjerm (f.eks. liten vindusstørrelse): krymp cover */
+@media (max-height: 640px) and (min-width: 861px) {
+  .cover-wrap { width: min(100%, 38vh, 460px); }
+  .play-btn { width: 64px; height: 64px; }
+}
+
+/* Respekter «reduser bevegelse» */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+/* Uten backdrop-filter (eldre nettlesere) gjør vi flatene mer dekkende */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass    { background: rgba(18, 20, 29, 0.9); }
+  .settings { background: rgba(10, 11, 17, 0.97); }
+}

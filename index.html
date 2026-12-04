@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07080c">
+  <title>GlassDeck</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===================================================================
+       Ikon-sprite. Ikonene brukes med <svg class="icon"><use href="#i-navn"/></svg>
+       =================================================================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5.5 5.9v12.2a.8.8 0 0 0 1.26.65l8.4-6.1a.8.8 0 0 0 0-1.3l-8.4-6.1a.8.8 0 0 0-1.26.65z"/><rect x="17" y="5" width="2.6" height="14" rx="1.1"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z"/><path d="M15.5 8.7a4.6 4.6 0 0 1 0 6.6M18.4 5.9a8.6 8.6 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z"/><path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.2 15.2 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V20.3a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3.7a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3.7a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <!-- ===================================================================
+       Bakgrunnsglød. Fargene (--glow-1..3) settes av app.js fra coverbildet.
+       =================================================================== -->
+  <div class="glow" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+  </div>
+
+  <div class="app">
+
+    <!-- ================================================================
+         VENSTRE KOLONNE: kilde, søk og liste
+         ================================================================ -->
+    <aside class="sidebar glass" aria-label="Bibliotek">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">GlassDeck</span>
+      </div>
+
+      <!-- Kildevelger -->
+      <div class="source-switch" role="tablist" aria-label="Velg musikktjeneste">
+        <button class="source-btn is-active" role="tab" aria-selected="true"  data-source="spotify"    id="srcSpotify"><i class="dot dot-spotify"></i>Spotify</button>
+        <button class="source-btn"           role="tab" aria-selected="false" data-source="soundcloud" id="srcSoundcloud"><i class="dot dot-soundcloud"></i>SoundCloud</button>
+      </div>
+
+      <!-- Søk -->
+      <form class="search" id="searchForm" role="search" autocomplete="off">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="searchInput" type="search" placeholder="Søk i Spotify …" aria-label="Søk" enterkeyhint="search">
+      </form>
+
+      <!-- Listetittel + tilbake-knapp -->
+      <div class="list-head">
+        <button class="icon-btn small" id="backBtn" type="button" aria-label="Tilbake" hidden>
+          <svg class="icon"><use href="#i-back"/></svg>
+        </button>
+        <h2 id="listTitle">Spillelister</h2>
+      </div>
+
+      <!-- Rullbar liste (fylles av app.js) -->
+      <div class="list-scroll">
+        <ul class="track-list" id="trackList" role="list"></ul>
+        <p class="list-status" id="listStatus" role="status" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         HØYRE HOVEDFLATE: spiller + innstillinger-skuff
+         ================================================================ -->
+    <main class="stage glass">
+
+      <button class="icon-btn settings-open" id="settingsOpen" type="button" aria-label="Åpne innstillinger" aria-controls="settingsPanel">
+        <svg class="icon"><use href="#i-gear"/></svg>
+      </button>
+
+      <!-- Spiller -->
+      <section class="player" aria-label="Spiller">
+        <div class="cover-wrap">
+          <img class="cover" id="cover" alt="" width="480" height="480" decoding="async">
+          <span class="demo-badge" id="demoBadge" hidden>Demo – ingen lyd</span>
+        </div>
+
+        <div class="meta">
+          <h1 id="title" class="title">Ingenting spilles</h1>
+          <p id="artist" class="artist">Velg et spor i listen</p>
+        </div>
+
+        <div class="timeline">
+          <span class="time" id="timeCur">0:00</span>
+          <input class="range" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Posisjon i sporet">
+          <span class="time" id="timeDur">0:00</span>
+        </div>
+
+        <div class="controls">
+          <button class="icon-btn big" id="prevBtn" type="button" aria-label="Forrige">
+            <svg class="icon flip"><use href="#i-next"/></svg>
+          </button>
+          <button class="play-btn" id="playBtn" type="button" aria-label="Spill av">
+            <svg class="icon icon-play"><use href="#i-play"/></svg>
+            <svg class="icon icon-pause"><use href="#i-pause"/></svg>
+          </button>
+          <button class="icon-btn big" id="nextBtn" type="button" aria-label="Neste">
+            <svg class="icon"><use href="#i-next"/></svg>
+          </button>
+        </div>
+
+        <div class="volume">
+          <button class="icon-btn small" id="muteBtn" type="button" aria-label="Demp">
+            <svg class="icon icon-vol"><use href="#i-vol"/></svg>
+            <svg class="icon icon-mute"><use href="#i-mute"/></svg>
+          </button>
+          <input class="range" id="volume" type="range" min="0" max="100" value="70" step="1" aria-label="Volum">
+        </div>
+      </section>
+
+      <!-- Innstillinger-skuff (glir inn fra høyre) -->
+      <section class="settings" id="settingsPanel" aria-labelledby="settingsTitle" inert>
+        <header class="settings-head">
+          <h2 id="settingsTitle">Innstillinger</h2>
+          <button class="icon-btn small" id="settingsClose" type="button" aria-label="Lukk innstillinger">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </button>
+        </header>
+
+        <div class="settings-body">
+
+          <!-- Spotify-innlogging (PKCE) -->
+          <div class="card">
+            <h3>Spotify</h3>
+            <p class="hint">
+              Opprett en app på <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>,
+              legg inn Redirect URI-en under i appens innstillinger, og lim inn Client ID-en din her.
+              Det trengs ingen Client Secret.
+            </p>
+
+            <label class="field">
+              <span>Client ID</span>
+              <input id="clientId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID fra Spotify Dashboard">
+            </label>
+
+            <label class="field">
+              <span>Redirect URI</span>
+              <div class="row">
+                <input id="redirectUri" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…">
+                <button class="btn" id="redirectReset" type="button">Bruk denne siden</button>
+              </div>
+            </label>
+            <p class="hint small" id="redirectHint"></p>
+
+            <div class="row">
+              <button class="btn primary" id="loginBtn" type="button">Logg inn med Spotify</button>
+              <button class="btn" id="logoutBtn" type="button" hidden>Logg ut</button>
+            </div>
+            <p class="status" id="spStatus" role="status" aria-live="polite">Ikke innlogget.</p>
+          </div>
+
+          <!-- Demo Mode -->
+          <div class="card">
+            <h3>Demo Mode</h3>
+            <p class="hint">Fyller biblioteket med fiktive spor og lar spilleren «gå» uten lyd, slik at du kan se hvordan alt ser ut før du logger inn.</p>
+            <div class="row">
+              <button class="btn primary" id="demoBtn" type="button">Start Demo Mode</button>
+            </div>
+          </div>
+
+          <!-- Brytere -->
+          <div class="card">
+            <h3>Oppførsel</h3>
+
+            <label class="switch-row">
+              <span><b>Husk volum</b><small>Gjenoppretter volumet neste gang du åpner GlassDeck.</small></span>
+              <input class="switch" type="checkbox" id="optRememberVolume" data-setting="rememberVolume">
+            </label>
+
+            <label class="switch-row">
+              <span><b>Dynamisk bakgrunnsglød</b><small>Lar fargene fra coverbildet lyse opp bakgrunnen.</small></span>
+              <input class="switch" type="checkbox" id="optGlow" data-setting="glow">
+            </label>
+
+            <label class="switch-row">
+              <span><b>Minimer til tray</b><small>Krever skrivebordsversjon (Tauri/Electron). Valget lagres og sendes videre.</small></span>
+              <input class="switch" type="checkbox" id="optTray" data-setting="trayMinimize">
+            </label>
+
+            <label class="switch-row">
+              <span><b>Autostart</b><small>Krever skrivebordsversjon (Tauri/Electron). Valget lagres og sendes videre.</small></span>
+              <input class="switch" type="checkbox" id="optAutostart" data-setting="autostart">
+            </label>
+          </div>
+
+          <!-- SoundCloud -->
+          <div class="card">
+            <h3>SoundCloud</h3>
+            <p class="hint">
+              SoundCloud har ikke åpent søke-API. Velg SoundCloud til venstre, lim inn lenken til et spor eller en spilleliste
+              i søkefeltet og trykk Enter. Avspillingen går via SoundClouds egen innebygde spiller.
+            </p>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
