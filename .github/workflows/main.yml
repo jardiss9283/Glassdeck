@@ -1,4 +1,4 @@
-name: Build GlassDeck ZIP
+name: Build Windows App (Tauri)
 
 on:
   push:
@@ -6,17 +6,42 @@ on:
   workflow_dispatch:
 
 jobs:
-  package-zip:
-    runs-on: ubuntu-latest
+  build-windows:
+    runs-on: windows-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create ZIP archive
-        run: zip -r GlassDeck.zip index.html style.css app.js -x "*.git*" ".github/*"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-      - name: Upload ZIP artifact
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Prepare web folder & Tauri project
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item index.html, style.css, app.js dist/
+          npm init -y
+          npm install @tauri-apps/cli@latest
+          npx tauri init --ci --app-name "GlassDeck" --window-title "GlassDeck" --frontend-dist "../dist" --dev-url "http://localhost:1420"
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $conf.identifier = "com.jardiss.glassdeck"
+          $conf.app.windows[0].width = 1150
+          $conf.app.windows[0].height = 760
+          $conf | ConvertTo-Json -Depth 10 | Set-Content src-tauri/tauri.conf.json
+
+      - name: Build Tauri Windows Executable
+        run: npx tauri build
+
+      - name: Upload Windows Installer & EXE
         uses: actions/upload-artifact@v4
         with:
-          name: GlassDeck-zip
-          path: GlassDeck.zip
+          name: GlassDeck-Windows-Setup
+          path: |
+            src-tauri/target/release/glassdeck.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*-setup.exe
